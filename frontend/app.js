@@ -47,6 +47,12 @@ async function refreshCurrent() {
   if (!run) return;
   state.runId = run.id;
   state.status = run.status;
+  if (SITE_MODE === "static") {
+    const sel = $("runSelect");
+    if (sel && document.activeElement !== sel && [...sel.options].some(o => String(o.value) === String(run.id))) {
+      sel.value = run.id;
+    }
+  }
   const chip = $("chipStatus");
   chip.textContent = STATUS_TEXT[run.status] || run.status;
   chip.className = "chip-value " + run.status;
