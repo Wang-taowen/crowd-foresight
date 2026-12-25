@@ -36,7 +36,17 @@ def export_all(outdir):
     idmap = {r["id"]: public_id(r) for r in runs}
     for r in runs:
         export_run(r["id"], outdir, idmap[r["id"]])
-    dump(out / "runs.json", [dict(r, id=idmap[r["id"]]) for r in runs])
+    current_ids = set(idmap.values())
+    old = []
+    if (out / "runs.json").exists():
+        try:
+            old = json.loads((out / "runs.json").read_text(encoding="utf-8"))
+        except Exception:
+            old = []
+    merged = [dict(r, id=idmap[r["id"]]) for r in runs]
+    merged += [r for r in old if r.get("id") not in current_ids]
+    merged.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+    dump(out / "runs.json", merged)
     cur = main.current()
     if cur.get("run"):
         cur["run"] = dict(cur["run"], id=idmap.get(cur["run"]["id"], cur["run"]["id"]))

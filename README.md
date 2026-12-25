@@ -28,6 +28,29 @@
 
 费用按 DeepSeek 官方价格估算，平台按每次调用的真实 token 用量记账，累计达到熔断线自动暂停，默认 30 元，可在 `.env` 调整。
 
+## 公网结果站
+
+结果网站部署在 GitHub Pages，任何人无需密钥即可查看每次推演的概率轨迹、事件流、评论与报告。
+
+- 网站地址：https://wang-taowen.github.io/crowd-foresight/
+- 源码仓库：https://github.com/Wang-taowen/crowd-foresight
+
+### 在网页上启动在线推演
+
+1. 打开网站的实验设置页。
+2. 填入一个 GitHub Personal Access Token，勾选 `repo` 与 `workflow` 权限。令牌只保存在你自己浏览器的 localStorage 中，用于写入密钥和触发工作流，不会进入仓库。
+3. 填入 DeepSeek API 密钥并保存。密钥在浏览器内经 libsodium 密封盒加密后写入仓库的 Actions Secret，明文不离开本机。
+4. 回到推演总览页，选择模式并点击在线启动推演。GitHub Actions 会在云端运行原有 Python 引擎，运行期间每约 25 秒把最新结果发布到网站。
+5. 推演总览页的历史运行下拉框可以切换每一次已完成的运行，包括本机导出和云端运行的记录。
+
+公开访客只能查看结果，无法通过网页消耗仓库密钥。完整复现预计花费 2 至 6 元，快速演示约 0.1 至 0.2 元，启动前页面会再次提示确认。
+
+### 发布机制
+
+- `gh-pages` 分支托管前端与 `data/*.json`，每次运行的数据放在独立的 `run-公开id/` 目录。
+- 导出时合并已有 `runs.json`，云端单机运行不会覆盖其他来源的历史记录。
+- `.github/workflows/simulate.yml` 负责云端推演与持续发布，并发组保证同一时间只有一场推演。
+
 ## 一次真实运行的记录
 
 2026 年 12 月 25 日在本机完成了一次完整复现，使用 deepseek-flash，配置未作特殊调优。
