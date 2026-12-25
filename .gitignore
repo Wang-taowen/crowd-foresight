@@ -9,4 +9,6 @@ __pycache__/
 .venv/
 node_modules/
 tools/
+site/
+site-data/
 *.log

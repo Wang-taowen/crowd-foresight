@@ -1,0 +1,42 @@
+name: 在线众包推演
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 运行模式，full 为完整复现，demo 为快速演示
+        default: full
+      seed:
+        description: 随机种子
+        default: "42"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crowd-sim
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r backend/requirements.txt
+
+      - name: 准备结果发布目录
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages
+          git worktree add site gh-pages
+
+      - name: 运行推演并持续发布结果
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: python backend/headless.py --mode ${{ inputs.mode }} --seed ${{ inputs.seed }} --site site --push

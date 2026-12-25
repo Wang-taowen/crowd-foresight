@@ -1,5 +1,19 @@
 const $ = (id) => document.getElementById(id);
 const state = { runId: null, status: null, page: "dashboard", chart: null, members: [], tick: 0 };
+let SITE_MODE = "api";
+
+function staticUrl(path) {
+  const clean = path.split("?")[0];
+  let mapped;
+  if (clean === "/api/runs/current") mapped = "data/current.json";
+  else if (clean === "/api/runs") mapped = "data/runs.json";
+  else if (clean === "/api/config") mapped = "data/config.json";
+  else {
+    const m = clean.match(/^\/api\/runs\/(\d+)\/(\w+)$/);
+    mapped = m ? `data/run-${m[1]}/${m[2]}.json` : clean;
+  }
+  return `${mapped}?t=${Date.now()}`;
+}
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -7,7 +21,10 @@ function esc(s) {
   }[c]));
 }
 async function api(path, options) {
-  const resp = await fetch(path, options);
+  if (SITE_MODE === "static" && options && options.method && options.method !== "GET") {
+    throw new Error("公开网站为结果展示页，请在运行控制卡启动在线推演");
+  }
+  const resp = await fetch(SITE_MODE === "static" ? staticUrl(path) : path, options);
   if (!resp.ok) {
     let msg = "请求失败";
     try { msg = (await resp.json()).detail || msg; } catch (e) {}
@@ -48,10 +65,12 @@ async function refreshCurrent() {
       : `${item.n} 人在场 · ${item.submissions} 次提交 · 专家组 <span class="num">${item.expert}%</span> · 差值 <span class="num">${item.diff > 0 ? "+" : ""}${item.diff}</span> 个百分点`;
   }
   $("statSubs").textContent = `${totalSubs} 次`;
-  $("btnStart").disabled = run.status === "running";
-  $("btnPause").disabled = run.status !== "running";
-  $("btnResume").disabled = !(run.status === "paused" || run.status === "error");
-  if (run.status === "error" && run.error) $("controlNote").textContent = `中断原因，${run.error}。点击继续可从最近一天恢复。`;
+  if (SITE_MODE === "api") {
+    $("btnStart").disabled = run.status === "running";
+    $("btnPause").disabled = run.status !== "running";
+    $("btnResume").disabled = !(run.status === "paused" || run.status === "error");
+    if (run.status === "error" && run.error) $("controlNote").textContent = `中断原因，${run.error}。点击继续可从最近一天恢复。`;
+  }
 }
 
 async function loadSeries() {
@@ -181,8 +200,8 @@ async function loadReport() {
       html += `<p class="panel-note" style="margin-top:14px">理由摘要将在推演截止后自动生成。</p>`;
     }
     html += `<div class="judge-row"><span>事件期限为 ${item.event_deadline}，到期裁决后录入结果</span>
-      <select id="judge-${item.qkey}"><option value="1">达标</option><option value="0">未达标</option></select>
-      <button class="btn" onclick="adjudicate('${item.qkey}')">录入裁决并计算分数</button>
+      ${SITE_MODE === "api" ? `<select id="judge-${item.qkey}"><option value="1">达标</option><option value="0">未达标</option></select>
+      <button class="btn" onclick="adjudicate('${item.qkey}')">录入裁决并计算分数</button>` : ""}
       ${b ? `<span>布里尔分数，众包 <span class="num">${b.crowd_brier}</span> · 专家组 <span class="num">${b.expert_brier}</span>，越低越好</span>` : ""}
       </div></div>`;
   }
@@ -212,6 +231,10 @@ window.adjudicate = async (qkey) => {
 
 async function loadConfig() {
   const cfg = await api("/api/config");
+  if (SITE_MODE === "static") {
+    window.renderOnlineConfig($("configBody"), cfg);
+    return;
+  }
   $("configBody").innerHTML = `<table class="config-table">
     <tr><th>配置项</th><th>当前值</th></tr>
     <tr><td>模型</td><td>${esc(cfg.model)}</td></tr>
@@ -225,6 +248,9 @@ async function loadConfig() {
 async function tick() {
   try {
     await refreshCurrent();
+    if (SITE_MODE === "static" && state.tick % 4 === 0 && window.updateWorkflowStatus) {
+      window.updateWorkflowStatus().catch(() => {});
+    }
     if (state.page === "dashboard") await loadSeries();
     else if (state.page === "live") await loadEvents();
     else if (state.page === "members") { if (state.tick % 3 === 0) await loadMembers(); }
@@ -252,6 +278,10 @@ $("tabs").addEventListener("click", (e) => {
 $("btnStart").onclick = async () => {
   try {
     const mode = $("modeSelect").value;
+    if (SITE_MODE === "static") {
+      await window.startOnlineRun(mode);
+      return;
+    }
     const label = mode === "full" ? "完整复现" : "快速演示";
     if (!confirm(`即将启动${label}，模型调用会产生真实费用，完整复现预计 2 至 6 元。确认开始？`)) return;
     const res = await api("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode }) });
@@ -264,5 +294,21 @@ $("btnPause").onclick = async () => { await api(`/api/runs/${state.runId}/pause`
 $("btnResume").onclick = async () => { await api(`/api/runs/${state.runId}/resume`, { method: "POST" }); toast("已从断点继续"); tick(); };
 $("memberSearch").addEventListener("input", renderMembers);
 window.addEventListener("resize", () => state.chart && state.chart.resize());
-tick();
-setInterval(tick, 3000);
+
+async function boot() {
+  try {
+    const r = await fetch("api/health", { cache: "no-store" });
+    if (!r.ok) throw new Error("no api");
+    const d = await r.json();
+    if (!d.ok) throw new Error("no api");
+  } catch (e) {
+    SITE_MODE = "static";
+    $("btnPause").style.display = "none";
+    $("btnResume").style.display = "none";
+    $("btnStart").textContent = "在线启动推演";
+    $("controlNote").textContent = "本网站为公开结果站，查看结果无需任何配置。启动在线推演请先在实验设置页填入 GitHub 令牌与 DeepSeek 密钥，推演在 GitHub Actions 中运行，结果自动发布到本网站。";
+  }
+  await tick();
+  setInterval(tick, SITE_MODE === "static" ? 15000 : 3000);
+}
+boot();
