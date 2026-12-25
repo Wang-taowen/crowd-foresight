@@ -323,10 +323,11 @@ async function boot() {
     if (!d.ok) throw new Error("no api");
   } catch (e) {
     SITE_MODE = "static";
+    await window.requireGate();
     $("btnPause").style.display = "none";
     $("btnResume").style.display = "none";
     $("btnStart").textContent = "在线启动推演";
-    $("controlNote").textContent = "本网站为公开结果站，查看结果无需任何配置。启动在线推演请先在实验设置页填入 GitHub 令牌与 DeepSeek 密钥，推演在 GitHub Actions 中运行，结果自动发布到本网站。";
+    $("controlNote").textContent = "输入口令后即可查看全部历史结果。点击在线启动推演会在 GitHub Actions 中运行新实验，费用由站长承担，结果自动发布到本网站。";
     await loadRunList();
     $("runSelect").addEventListener("change", async (e) => {
       state.runId = e.target.value;
