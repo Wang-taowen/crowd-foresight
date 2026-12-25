@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>众包推演 · 多智能体技术预见平台</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <div class="brand-mark">众</div>
+      <div>
+        <h1>众包推演平台</h1>
+        <p class="brand-sub">多智能体复现兰德 RFI 众包预测实验</p>
+      </div>
+    </div>
+    <div class="run-chip" id="runChip">
+      <span class="chip-label">当前状态</span>
+      <span class="chip-value" id="chipStatus">尚未运行</span>
+      <span class="chip-day" id="chipDay"></span>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-page="dashboard" class="tab active">推演总览</button>
+    <button data-page="live" class="tab">过程直播</button>
+    <button data-page="members" class="tab">预测者名录</button>
+    <button data-page="discussion" class="tab">异步讨论区</button>
+    <button data-page="report" class="tab">结果报告</button>
+    <button data-page="settings" class="tab">实验设置</button>
+  </nav>
+</header>
+
+<main class="container">
+
+  <section id="page-dashboard" class="page active">
+    <div class="panel control-panel">
+      <div class="control-left">
+        <h2 class="panel-title">运行控制</h2>
+        <p class="panel-note" id="controlNote">完整复现为 80 名预测者、35 个虚拟日、两道题目，预计花费 2 至 6 元。快速演示为 12 人、7 个虚拟日，用于验证流程，花费不足 1 元。</p>
+      </div>
+      <div class="control-right">
+        <select id="modeSelect">
+          <option value="full">完整复现 · 80人 · 35天</option>
+          <option value="demo">快速演示 · 12人 · 7天</option>
+        </select>
+        <button class="btn btn-primary" id="btnStart">开始推演</button>
+        <button class="btn" id="btnPause">暂停</button>
+        <button class="btn" id="btnResume">继续</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card accent-red">
+        <div class="stat-head">问题一 · 深紫外 DUV</div>
+        <div class="stat-prob" id="probQ1">—</div>
+        <div class="stat-meta" id="metaQ1">截至 2026 年 1 月，吞吐量 ≥140 片/小时</div>
+        <div class="stat-compare" id="cmpQ1"></div>
+      </div>
+      <div class="stat-card accent-blue">
+        <div class="stat-head">问题二 · 极紫外 EUV</div>
+        <div class="stat-prob" id="probQ2">—</div>
+        <div class="stat-meta" id="metaQ2">截至 2030 年 1 月，吞吐量 ≥90 片/小时</div>
+        <div class="stat-compare" id="cmpQ2"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head">实验账本</div>
+        <div class="ledger-row"><span>模型调用</span><b id="statCalls">0 次</b></div>
+        <div class="ledger-row"><span>累计花费</span><b id="statCost">0.00 元</b></div>
+        <div class="ledger-row"><span>Token 消耗</span><b id="statTokens">0</b></div>
+        <div class="ledger-row"><span>提交总数</span><b id="statSubs">0 次</b></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head-row">
+        <h2 class="panel-title">群体概率轨迹</h2>
+        <span class="legend-note">实线为每次提交后的等权平均，虚线为专家组终值，点线为原研究众包终值</span>
+      </div>
+      <div id="chart" class="chart"></div>
+    </div>
+  </section>
+
+  <section id="page-live" class="page">
+    <div class="panel">
+      <h2 class="panel-title">推演事件流</h2>
+      <p class="panel-note">按时间倒序展示入场、首报、改报、评论、组队等事件，页面每三秒自动刷新。</p>
+      <div id="eventFeed" class="feed"></div>
+    </div>
+  </section>
+
+  <section id="page-members" class="page">
+    <div class="panel">
+      <div class="panel-head-row">
+        <h2 class="panel-title">预测者名录</h2>
+        <input id="memberSearch" class="search" placeholder="搜索化名或地区">
+      </div>
+      <p class="panel-note">化名全程固定，PRO 标记代表资深预测者，概率栏展示该成员对两题的最新判断。</p>
+      <div id="memberGrid" class="member-grid"></div>
+    </div>
+  </section>
+
+  <section id="page-discussion" class="page">
+    <div class="panel">
+      <h2 class="panel-title">异步讨论区</h2>
+      <p class="panel-note">评论只进入讨论记录，不会直接改变群体概率，只有提交新概率才触发重新汇总。</p>
+      <div id="commentFeed" class="feed"></div>
+    </div>
+  </section>
+
+  <section id="page-report" class="page">
+    <div id="reportBody"></div>
+  </section>
+
+  <section id="page-settings" class="page">
+    <div class="panel">
+      <h2 class="panel-title">实验配置</h2>
+      <div id="configBody"></div>
+    </div>
+    <div class="panel">
+      <h2 class="panel-title">复现口径说明</h2>
+      <div class="prose">
+        <p>本平台复现兰德公司 2026 年报告 RR-A4482-1 中的众包预测流程，参与者为大模型扮演的虚拟预测者，证据库锁定在 2024 年秋季之前的公开资料，属于历史回放模拟。</p>
+        <p>群体概率采用可复现的等权规则，每次首报或改报后，对每位成员的最新有效预测取算术平均。原报告未公布聚合公式，因此本平台数值不与原研究逐项对齐。</p>
+        <p>事件到期后的达标结论由研究者在结果报告页录入，系统据此计算布里尔分数，平台自身不生成裁决事实。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">方法改编自 Jones 与 Villalobos（2026），RAND RR-A4482-1 · 本页面所有预测由虚拟智能体生成</footer>
+<div id="toast" class="toast"></div>
+<script src="vendor/echarts.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
