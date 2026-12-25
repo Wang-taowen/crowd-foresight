@@ -9,7 +9,7 @@ function staticUrl(path) {
   else if (clean === "/api/runs") mapped = "data/runs.json";
   else if (clean === "/api/config") mapped = "data/config.json";
   else {
-    const m = clean.match(/^\/api\/runs\/(\d+)\/(\w+)$/);
+    const m = clean.match(/^\/api\/runs\/([\w-]+)\/(\w+)$/);
     mapped = m ? `data/run-${m[1]}/${m[2]}.json` : clean;
   }
   return `${mapped}?t=${Date.now()}`;
@@ -41,7 +41,8 @@ function toast(msg) {
 const STATUS_TEXT = { running: "推演进行中", paused: "已暂停", done: "已完成", error: "出错中断", pending: "等待启动" };
 
 async function refreshCurrent() {
-  const data = await api("/api/runs/current");
+  const url = (SITE_MODE === "static" && state.runId) ? `/api/runs/${state.runId}/current` : "/api/runs/current";
+  const data = await api(url);
   const run = data.run;
   if (!run) return;
   state.runId = run.id;
@@ -245,12 +246,25 @@ async function loadConfig() {
     <tr><td>修改方式</td><td>编辑项目根目录的 .env 文件后重启服务</td></tr></table>`;
 }
 
+async function loadRunList() {
+  if (SITE_MODE !== "static") return;
+  try {
+    const runs = await api("/api/runs");
+    const sel = $("runSelect");
+    const prev = state.runId;
+    sel.innerHTML = runs.map(r => `<option value="${r.id}">${esc(r.created_at)} · ${r.mode === "full" ? "完整复现" : "快速演示"} · ${STATUS_TEXT[r.status] || r.status}</option>`).join("");
+    if (prev && runs.some(r => String(r.id) === String(prev))) sel.value = prev;
+    $("runSelectWrap").style.display = runs.length ? "" : "none";
+  } catch (e) {}
+}
+
 async function tick() {
   try {
     await refreshCurrent();
     if (SITE_MODE === "static" && state.tick % 4 === 0 && window.updateWorkflowStatus) {
       window.updateWorkflowStatus().catch(() => {});
     }
+    if (SITE_MODE === "static" && state.tick % 8 === 0) await loadRunList();
     if (state.page === "dashboard") await loadSeries();
     else if (state.page === "live") await loadEvents();
     else if (state.page === "members") { if (state.tick % 3 === 0) await loadMembers(); }
@@ -307,6 +321,16 @@ async function boot() {
     $("btnResume").style.display = "none";
     $("btnStart").textContent = "在线启动推演";
     $("controlNote").textContent = "本网站为公开结果站，查看结果无需任何配置。启动在线推演请先在实验设置页填入 GitHub 令牌与 DeepSeek 密钥，推演在 GitHub Actions 中运行，结果自动发布到本网站。";
+    await loadRunList();
+    $("runSelect").addEventListener("change", async (e) => {
+      state.runId = e.target.value;
+      await refreshCurrent();
+      if (state.page === "dashboard") loadSeries();
+      if (state.page === "live") loadEvents();
+      if (state.page === "members") loadMembers();
+      if (state.page === "discussion") loadComments();
+      if (state.page === "report") loadReport();
+    });
   }
   await tick();
   setInterval(tick, SITE_MODE === "static" ? 15000 : 3000);
