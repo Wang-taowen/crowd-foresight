@@ -70,6 +70,7 @@ async function loadSeries() {
   });
   const option = {
     backgroundColor: "#FFFDF8",
+    textStyle: { fontFamily: "SourceHanSans, sans-serif" },
     grid: { left: 60, right: 150, top: 50, bottom: 50 },
     legend: { data: ["问题一 DUV", "问题二 EUV"], textStyle: { fontSize: 15, color: "#1C2A33" } },
     tooltip: {
