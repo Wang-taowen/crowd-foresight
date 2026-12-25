@@ -177,3 +177,22 @@ select,.search{
   .arg-cols{grid-template-columns:1fr}
   .brand h1{font-size:24px}
 }
+
+.gate-overlay{
+  position:fixed;inset:0;z-index:900;
+  background:var(--paper);
+  display:flex;align-items:center;justify-content:center;
+}
+.gate-box{
+  width:420px;max-width:92vw;
+  background:var(--card);
+  border:2px solid var(--line);
+  box-shadow:8px 8px 0 var(--shadow);
+  padding:36px 32px;
+  text-align:center;
+}
+.gate-box .brand-mark{margin:0 auto 14px}
+.gate-title{font-family:"SourceHanSans",sans-serif;font-size:26px;margin-bottom:12px}
+.gate-input{width:100%;margin-top:18px;font-size:18px;padding:10px 12px}
+.gate-btn{width:100%;margin-top:14px;font-size:18px;padding:10px 0}
+.gate-error{color:var(--red);min-height:26px;margin-top:10px;font-size:16px}

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>众包推演 · 多智能体技术预见平台</title>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <header class="masthead">
@@ -135,11 +135,21 @@
 </main>
 
 <footer class="footer">方法改编自 Jones 与 Villalobos（2026），RAND RR-A4482-1 · 本页面所有预测由虚拟智能体生成</footer>
+<div id="gateOverlay" class="gate-overlay" style="display:none">
+  <div class="gate-box">
+    <div class="brand-mark">众</div>
+    <h2 class="gate-title">众包推演平台</h2>
+    <p class="panel-note">本站需要访问口令，输入后可查看全部推演结果并在线启动新推演。</p>
+    <input id="gateInput" class="search gate-input" type="password" placeholder="请输入访问口令" autocomplete="off">
+    <button id="gateBtn" class="btn btn-primary gate-btn">进入网站</button>
+    <div id="gateError" class="gate-error"></div>
+  </div>
+</div>
 <div id="toast" class="toast"></div>
 <script src="vendor/echarts.min.js"></script>
-<script src="vendor/libsodium.min.js"></script>
-<script src="vendor/libsodium-wrappers.min.js"></script>
-<script src="github.js?v=1"></script>
-<script src="app.js?v=4"></script>
+<script src="dispatch.js?v=1"></script>
+<script src="gate.js?v=1"></script>
+<script src="github.js?v=2"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

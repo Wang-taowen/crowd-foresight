@@ -12,3 +12,6 @@ tools/
 site/
 site-data/
 *.log
+
+# 受限调度令牌，仅本机保存，注入 gh-pages 时使用
+dispatch-token.txt
